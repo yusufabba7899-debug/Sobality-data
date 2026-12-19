@@ -3,33 +3,343 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Sobality Data - Cheap Data Bundles</title>
+<title>Sobality Data</title>
+<meta name="theme-color" content="#0B0B1A">
+<script src="https://js.paystack.co/v1/inline.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+let db = null;
+async function initFirebase(){
+  try{ let res = await fetch('/config'); let cfg = await res.json(); firebase.initializeApp(cfg); db = firebase.firestore(); loadData(); }catch(e){ console.log("Firebase error", e); }
+}
+</script>
 <style>
-*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
-body{background:#f4f6fb;color:#111}
-header{background:#0b2a6b;color:#fff;padding:22px 16px;text-align:center}
-header h1{font-size:32px} header p{opacity:.9;margin-top:6px}
-.hero{background:#fff;margin:16px;border-radius:16px;padding:20px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.08)}
-.hero h2{font-size:24px;color:#0b2a6b}
-.hero p{margin:10px 0;color:#555}
-.btn{display:inline-block;background:#25D366;color:#fff;padding:13px 22px;border-radius:30px;text-decoration:none;font-weight:bold;margin-top:8px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 16px 16px}
-.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 4px 12px rgba(0,0,0,.06)}
-.card h3{color:#0b2a6b} .card p{margin:6px 0;color:#333}
-.price{font-size:22px;font-weight:bold;color:#0a9a4d}
-footer{text-align:center;padding:20px;color:#777;font-size:13px}
-@media(max-width:600px){.grid{grid-template-columns:1fr}}
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',Arial,sans-serif}
+body{background:#0B0B1A;color:#fff;min-height:100vh}
+.hidden{display:none!important}
+button{cursor:pointer;border:none;transition:.25s}
+button:active{transform:scale(.93)}
+@keyframes colorMove{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes popIn{0%{transform:scale(.8);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes logoCycle{
+  0%{transform:rotate(0deg) scale(1); box-shadow:0 0 0 4px #FFD700,0 0 0 8px #00C853}
+  25%{transform:rotate(90deg) scale(1.05); box-shadow:0 0 0 4px #00E676,0 0 0 8px #2196F3}
+  50%{transform:rotate(180deg) scale(1); box-shadow:0 0 0 4px #FF4081,0 0 0 8px #FF9800}
+  75%{transform:rotate(270deg) scale(1.05); box-shadow:0 0 0 4px #00BCD4,0 0 0 8px #FFD700}
+  100%{transform:rotate(360deg) scale(1); box-shadow:0 0 0 4px #FFD700,0 0 0 8px #00C853}
+}
+@keyframes logoSpinSlow{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}
+.logo-cycle{animation:logoCycle 4s linear infinite !important}
+.logo-cycle span{animation:logoSpinSlow 4s linear infinite reverse;display:block}
+#splash{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;background:#0B0B1A!important;z-index:99999!important;display:flex!important;align-items:center!important;justify-content:center!important;flex-direction:column}
+#splash.hide{opacity:0!important;pointer-events:none!important;visibility:hidden!important;transition:opacity .4s}
+.splash-s{width:120px;height:120px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.splash-s span{font-size:70px;font-weight:900;color:#0B0B1A}
+.splash-txt{margin-top:18px;font-size:22px;font-weight:900;letter-spacing:2px}.splash-txt i{color:#FFD700;font-style:normal}.splash-sub{color:#00E676;font-size:11px;margin-top:6px}
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.auth-card{width:100%;max-width:400px;background:#14142B;border:1px solid #2A2A4A;border-radius:24px;padding:24px;animation:popIn .4s}
+.logo-box{display:flex;flex-direction:column;align-items:center;margin-bottom:16px}
+.logo-circle{width:75px;height:75px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center}
+.logo-circle span{font-size:40px;font-weight:900;color:#0B0B1A}
+.logo-text{font-size:25px;font-weight:900;margin-top:10px}.logo-text i{color:#FFD700;font-style:normal}.logo-sub{font-size:11px;color:#00E676}
+.tabs{display:flex;gap:8px;margin-bottom:16px}.tabs button{flex:1;padding:11px;border-radius:12px;border:1px solid #2A2A4A;background:#0B0B1A;color:#fff;font-weight:800}.tabs button.on{background:#FFD700;color:#000}
+input,select{width:100%;padding:13px;border-radius:12px;border:1px solid #2A2A4A;background:#0B0B1A;color:#fff;font-size:15px;margin-bottom:10px;outline:none}
+input:focus{border-color:#FFD700}
+.input-wrap{position:relative}.eye{position:absolute;right:12px;top:13px;cursor:pointer}
+.btn{width:100%;padding:14px;border-radius:12px;font-weight:800;font-size:15px;margin-top:4px}
+.btn-green{background:linear-gradient(90deg,#00C853,#00E676,#FFD700,#2196F3,#00C853);background-size:300% 100%;color:#fff;animation:colorMove 3s infinite}
+.btn-gold{background:linear-gradient(90deg,#FFD700,#FF9800,#FF4081,#FFD700);background-size:300% 100%;color:#000;animation:colorMove 3s infinite}
+.btn-outline{background:transparent;border:1px solid #2A2A4A;color:#fff}
+.link{color:#FFD700;text-align:center;font-size:13px;margin-top:12px;cursor:pointer}
+.error{color:#FF5252;font-size:13px;text-align:center;min-height:18px}
+.otp-box{background:#0B0B1A;border:2px dashed #FFD700;border-radius:12px;padding:14px;text-align:center;margin:10px 0}
+.otp-box b{font-size:28px;letter-spacing:8px;color:#FFD700}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;background:#0B0B1A;position:sticky;top:0;z-index:10}
+.topbar b i{color:#FFD700;font-style:normal}
+.avatar{width:38px;height:38px;border-radius:50%;background:#FFD700;color:#000;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;cursor:pointer}
+.wallet-card{margin:14px 16px;background:linear-gradient(135deg,#5B21B6 0%,#9333EA 35%,#EC4899 75%,#F472B6 100%);border-radius:24px;padding:20px;position:relative;overflow:hidden;box-shadow:0 10px 30px rgba(147,51,234,0.4)}
+.wallet-card::before{content:"";position:absolute;right:-30px;top:-30px;width:180px;height:180px;background:rgba(255,255,255,0.15);border-radius:50%}
+.wallet-card h2{font-size:36px;font-weight:900;margin:8px 0 4px;letter-spacing:-0.5px}
+.wallet-card small{font-size:13px;opacity:0.9}
+.wallet-actions{display:flex;gap:10px;margin-top:16px}
+.wallet-actions button{flex:1;padding:12px;border-radius:14px;font-weight:700;font-size:13px;color:#fff;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.25)}
+.wallet-actions button:first-child{background:linear-gradient(90deg,#A855F7,#EC4899);border:none}
+.opay-mini{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:8px 10px;margin-top:14px;color:#000}
+.opay-mini small{color:#666;display:block}
+.copy-mini{background:#00C853;color:#fff;padding:8px 12px;border-radius:8px;font-weight:800;margin-left:auto;border:none}
+.section{padding:0 16px;margin-top:18px;animation:slideUp .4s}
+.section h4{font-size:17px;font-weight:800;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.section h4 span{color:#A855F7;font-size:13px;font-weight:600;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.grid-item{background:#10163A;border:1px solid #1E2A5A;border-radius:16px;padding:10px 6px;text-align:center;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:92px;overflow:hidden}
+.grid-item:active{transform:scale(0.95)}
+.grid-item span{font-size:12px;font-weight:600;color:#fff;margin-top:6px}
+.net-tabs,.service-tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;flex-wrap:wrap}
+.net-item{background:#fff;border:2px solid #2A2A4A;padding:5px;border-radius:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:76px;min-height:52px}
+.net-item div{width:60px;height:38px}
+.service-tab{padding:5px;border-radius:16px;border:2px solid #2A2A4A;background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;min-width:76px;min-height:52px}
+.service-tab div{width:60px;height:38px}
+.plan{background:#10163A;border:1px solid #1E2A5A;border-radius:14px;padding:14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:14px;gap:10px}
+.plan small{color:#A0A0C0}.plan b{color:#FFD700;white-space:nowrap}.plan button{padding:8px 10px;border-radius:8px;font-weight:700;border:none;font-size:12px}
+.plan-logo{width:56px;height:42px;flex-shrink:0}
+.card{background:#14142B;border:1px solid #2A2A4A;border-radius:18px;padding:16px;margin:14px 16px;animation:slideUp .4s}
+.bottom{position:fixed;bottom:0;left:0;right:0;background:#10163A;border-top:1px solid #1E2A5A;display:flex;justify-content:space-around;padding:10px 0 14px;z-index:20}
+.bottom div{text-align:center;font-size:11px;color:#A0A0C0;cursor:pointer}.bottom div.active{color:#FFD700}.bottom div span{font-size:22px;display:block}
+.page{padding-bottom:110px;animation:slideUp .4s}
+.admin-badge{background:#FFD700;color:#000;font-size:11px;padding:3px 8px;border-radius:10px;font-weight:800}
+.fund-quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}.fund-quick button{padding:10px 14px;border-radius:10px;background:#0B0B1A;border:1px solid #2A2A4A;color:#fff;font-weight:700}
+.opay-box{background:#0B0B1A;border:2px dashed #FFD700;border-radius:14px;padding:16px;text-align:center;margin-bottom:12px}
+.opay-box b{font-size:26px;color:#FFD700}.opay-logo-big{width:130px;height:52px;margin:0 auto 10px;background:#fff;border-radius:10px;display:flex;align-items:center;justify-content:center}
+label{font-size:13px;color:#A0A0C0;display:block;margin:8px 0 4px}
+.proof-img{width:100%;max-height:220px;object-fit:cover;border-radius:10px;margin-top:8px;border:1px solid #2A2A4A}
+.chat-float{position:fixed;bottom:78px;right:14px;z-index:30;background:#25D366;color:#fff;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px}
+.chat-label{position:fixed;bottom:92px;right:78px;z-index:30;background:#fff;color:#000;font-size:12px;font-weight:700;padding:6px 10px;border-radius:20px;white-space:nowrap}
+.click-num{cursor:pointer;text-decoration:underline}
+.badge{background:#FF5252;color:#fff;font-size:10px;padding:2px 6px;border-radius:10px;margin-left:4px}
+.profile-row{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #2A2A4A;font-size:14px}
+.profile-row b{color:#FFD700}
+.txn-row{display:flex;align-items:center;gap:12px;background:#10163A;border:1px solid #1E2A5A;border-radius:16px;padding:12px;margin-bottom:10px}
+.txn-logo{width:48px;height:48px;flex-shrink:0}
+.admin-plan-btns{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 </style>
 </head>
 <body>
-<header><h1>SOBALITY DATA</h1><p>Cheap & Fast Data Bundles • All Networks</p></header>
-<div class="hero"><h2>Buy Data in Seconds ⚡</h2><p>MTN • Airtel • Glo • 9mobile — Instant delivery, 24/7 support.</p><a class="btn" href="https://wa.me/2340000000000?text=Hello%20Sobality%2C%20I%20want%20to%20buy%20data">Order on WhatsApp</a></div>
-<div class="grid">
-<div class="card"><h3>MTN SME</h3><p>1GB - 30 Days</p><div class="price">₦280</div><p>✅ Instant Delivery</p></div>
-<div class="card"><h3>MTN SME</h3><p>2GB - 30 Days</p><div class="price">₦560</div><p>✅ Instant Delivery</p></div>
-<div class="card"><h3>AIRTEL</h3><p>1GB - 30 Days</p><div class="price">₦300</div><p>✅ Instant Delivery</p></div>
-<div class="card"><h3>GLO</h3><p>1GB - 30 Days</p><div class="price">₦280</div><p>✅ Instant Delivery</p></div>
+<div id="splash"><div class="splash-s logo-cycle"><span>S</span></div><div class="splash-txt">SOBALITY <i>DATA</i></div><div class="splash-sub">ALL SERVICES IN ONE APP • FAST • CHEAP • RELIABLE</div></div>
+<div id="authBox" class="auth-wrap">
+  <div id="loginCard" class="auth-card">
+    <div class="logo-box"><div class="logo-circle logo-cycle"><span>S</span></div><div class="logo-text">SOBALITY <i>DATA</i></div><div class="logo-sub">ALL SERVICES IN ONE APP</div></div>
+    <div class="tabs"><button id="tabL" class="on" type="button" onclick="showAuthTab('login')">Login</button><button id="tabR" type="button" onclick="showAuthTab('signup')">Register</button></div>
+    <div id="loginPart"><h3>Welcome Back</h3><p style="color:#A0A0C0;font-size:13px;margin-bottom:14px">Login with your phone number</p><input id="loginPhone" placeholder="Phone Number - e.g 08012345678" inputmode="tel"><div class="input-wrap"><input id="loginPass" type="password" placeholder="Password"><span class="eye" onclick="togglePass('loginPass',this)">👁️</span></div><div id="loginError" class="error"></div><button class="btn btn-green" type="button" onclick="doLogin()">Login</button><div class="link" onclick="showAuth('forgot')">Forgot Password? Reset with OTP</div></div>
+    <div id="signupPart" class="hidden"><h3>Create Account</h3><p style="color:#A0A0C0;font-size:13px;margin-bottom:14px">Register with your own number</p><input id="suName" placeholder="Full Name"><input id="suPhone" placeholder="Your Phone Number - 080..." inputmode="tel"><div class="input-wrap"><input id="suPass" type="password" placeholder="Password (min 4)"><span class="eye" onclick="togglePass('suPass',this)">👁️</span></div><div class="input-wrap"><input id="suPass2" type="password" placeholder="Confirm Password"><span class="eye" onclick="togglePass('suPass2',this)">👁️</span></div><button class="btn btn-gold" type="button" onclick="doSignup()">Create Account</button><div class="link" onclick="showAuthTab('login')">Already have an account? Login</div></div>
+    <button class="btn btn-outline" type="button" onclick="chatAdmin()">Chat With Support</button>
+  </div>
+  <div id="forgotCard" class="auth-card hidden"><div class="logo-box"><div class="logo-circle logo-cycle"><span>S</span></div><div class="logo-text">SOBALITY <i>DATA</i></div></div><h3>Forgot Password</h3><p style="color:#A0A0C0;font-size:13px">OTP changes every time you request it</p><input id="fpPhone" placeholder="Your Phone Number - 080..." inputmode="tel"><button class="btn btn-gold" type="button" onclick="sendOTP()">Send OTP</button><div id="otpArea" class="hidden"><div class="otp-box">Your OTP:<br><b id="otpShow">------</b><br><small style="color:#A0A0C0">Do not share your OTP with anyone</small></div><input id="fpOTP" placeholder="Enter OTP - 6 digits" inputmode="numeric"><input id="fpNewPass" type="password" placeholder="New Password (min 4)"><input id="fpNewPass2" type="password" placeholder="Confirm New Password"><button class="btn btn-green" type="button" onclick="resetPass()">Reset Password</button><button class="btn btn-outline" type="button" onclick="sendOTP()">Resend New OTP</button></div><div class="link" onclick="showAuth('login')">Back to Login / Register</div></div>
+  <div id="adminLoginCard" class="auth-card hidden"><div class="logo-box"><div class="logo-circle logo-cycle"><span>S</span></div><div class="logo-text">SOBALITY <i>ADMIN</i></div></div><h3>Admin Login</h3><p style="color:#A0A0C0;font-size:13px">Private - Admin only</p><input id="adminUser" placeholder="Username - admin"><input id="adminPass" type="password" placeholder="Password"><div id="adminError" class="error"></div><button class="btn btn-gold" type="button" onclick="adminLogin()">Enter Admin</button><div class="link" onclick="showAuth('login')">Back to Login</div></div>
 </div>
-<footer>© 2026 Sobality Data • Kano, Nigeria • Fast • Reliable • Affordable</footer>
+<div id="app" class="hidden">
+  <div class="topbar"><div style="display:flex;gap:10px;align-items:center"><div class="avatar" id="avatarLetter" onclick="showPage('profile')">K</div><div><b>SOBALITY <i>DATA</i></b><br><small id="userPhone" style="color:#A0A0C0">080...</small></div></div><div style="text-align:right"><span id="userName">User</span><span class="badge" id="notifCount">0</span><br><small style="cursor:pointer" onclick="showPage('profile')">Profile</small> • <small style="cursor:pointer" onclick="logout()">Logout</small></div></div>
+  <div id="homePage" class="page">
+    <div class="wallet-card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><small>Wallet Balance <span id="balanceEye" style="cursor:pointer" onclick="toggleBalance()">👁️</span></small><small style="background:rgba(255,255,255,0.2);padding:4px 10px;border-radius:20px;font-size:11px">Secured by Sobality</small></div>
+      <h2 id="wallet">₦0.00</h2>
+      <small>Sobality Wallet • •••• 4829 &nbsp; • &nbsp; Instant • Secure • Fast</small>
+      <div class="opay-mini"><div id="opayLogoMini" style="width:48px;height:28px"></div><div><b id="vAcct" class="click-num" onclick="copyAcct()">9038527899</b><small><span id="vName">Khalid Yusuf</span> • OPay - Tap number to copy</small></div><button class="copy-mini" type="button" onclick="copyAcct()">Copy</button></div>
+      <div class="wallet-actions"><button type="button" onclick="showPage('fund')">+ Add Money</button><button type="button" onclick="showPage('transfer')">Transfer</button><button type="button" onclick="showPage('history')">History</button></div>
+    </div>
+    <div class="section"><h4>Services <span onclick="openService('Data')">See all →</span></h4><div class="grid" id="servicesGrid"></div></div>
+    <div class="section"><h4>Cable TV <span onclick="openService('Cable')">See all →</span></h4><div class="grid" id="networksGrid"></div></div>
+    <div class="section"><h4>Recent Transactions <span onclick="showPage('history')">See all →</span></h4><div id="recentOrders"></div></div>
+    <div class="card"><h4>Need Help?</h4><p style="font-size:13px;color:#A0A0C0">Chat with us directly on WhatsApp for fast support.</p><button class="btn btn-green" type="button" onclick="chatAdmin()">Chat With Us on WhatsApp</button></div>
+  </div>
+  <div id="buyPage" class="page hidden"><div class="card"><h4 id="buyTitle">Buy Data</h4><div class="service-tabs" id="serviceTabs"></div><div class="net-tabs" id="netTabs"></div><label>Recipient Number *</label><div style="position:relative"><input id="buyPhone" placeholder="Enter number - e.g 08012345678" inputmode="tel" maxlength="11" oninput="detectNetwork()" style="padding-right:90px"><div id="netLogoBox" style="position:absolute;right:8px;top:6px;display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;padding:4px 8px;min-width:64px;min-height:38px"><div id="netLogoImg"></div></div></div><div id="netHint" style="font-size:13px;color:#00E676;margin:6px 0;min-height:18px">Enter recipient number - Logo will appear automatically</div><div id="plans"></div><p id="msg" style="color:#FFD700;font-size:13px;margin:8px 0"></p><button class="btn btn-green" type="button" onclick="buy()">Pay <span id="payBtnPrice">₦0</span></button><button class="btn btn-outline" type="button" onclick="chatAdmin()">Ask Question on WhatsApp</button></div></div>
+  <div id="fundPage" class="page hidden"><div class="card"><h4>Fund Wallet</h4>
+  <!-- AUTO FUND PAYSTACK - SABO -->
+  <button class="btn btn-green" type="button" onclick="fundWalletAuto()">Fund Now - AUTO (Paystack Card/Transfer)</button>
+  <p id="fundMsgAuto" style="font-size:13px;color:#00E676;margin-top:8px"></p>
+  <hr style="margin:14px 0;border-color:#2A2A4A">
+  <div class="opay-box"><div id="opayLogoBig" class="opay-logo-big"></div><small style="color:#A0A0C0">Transfer to this OPay Account</small><br><b id="fundAcct" class="click-num" onclick="copyAcct()">9038527899</b><br><span id="fundName">Khalid Yusuf</span> • OPay<br><button class="btn btn-gold" style="margin-top:10px" type="button" onclick="copyAcct()">Copy OPay Number</button></div><label>Amount You Sent *</label><div class="fund-quick"><button type="button" onclick="setFund(500)">₦500</button><button type="button" onclick="setFund(1000)">₦1,000</button><button type="button" onclick="setFund(2000)">₦2,000</button><button type="button" onclick="setFund(5000)">₦5,000</button></div><input id="fundAmt" type="number" placeholder="Amount you sent - e.g 1000"><label>Your Name *</label><input id="fundSenderName" placeholder="Your name - e.g Musa Ibrahim"><label>Number You Sent From *</label><input id="fundSenderPhone" placeholder="Number you sent from - 080..." inputmode="tel"><label>Reference (if you have it)</label><input id="fundRef" placeholder="e.g 20251207..."><label>Proof - Screenshot</label><input id="fundProof" type="file" accept="image/*" onchange="previewProof(event)"><img id="proofPreview" class="proof-img hidden"><button class="btn btn-green" type="button" onclick="fundWallet()">Submit Proof - Request Fund</button><p id="fundMsg" style="font-size:13px;color:#00E676;margin-top:10px"></p></div><div class="section"><h4>My Fund Requests</h4><div id="myFunds"></div></div></div>
+  <div id="transferPage" class="page hidden"><div class="card"><h4>Transfer to Sobality User</h4><input id="trPhone" placeholder="Receiver Phone Number"><input id="trAmt" type="number" placeholder="Amount"><button class="btn btn-gold" type="button" onclick="transfer()">Send Money</button></div></div>
+  <div id="historyPage" class="page hidden"><div class="section"><h4>My Transactions</h4><div id="myOrders"></div></div></div>
+  <div id="profilePage" class="page hidden"><div class="card"><div style="text-align:center"><div class="avatar" id="avatarBig" style="width:80px;height:80px;font-size:36px;margin:0 auto">K</div><h3 id="profileName" style="margin-top:10px">User</h3><p id="profilePhone" style="color:#A0A0C0">080...</p></div><div class="profile-row"><span>Wallet Balance</span><b id="profileWallet">₦0</b></div><div class="profile-row"><span>Phone Number</span><b id="profilePhone2">080...</b></div><div class="profile-row"><span>Member Since</span><b id="profileSince">-</b></div><div class="profile-row"><span>Total Orders</span><b id="profileOrders">0</b></div><button class="btn btn-gold" type="button" onclick="showPage('fund')">+ Fund Wallet</button><button class="btn btn-outline" type="button" onclick="chatAdmin()">Support</button><button class="btn btn-outline" type="button" onclick="logout()">Logout</button></div></div>
+
+  <!-- ===== ADMIN PAGE - PRIVATE ===== -->
+  <div id="adminPage" class="page hidden">
+    <div class="card"><h4>Admin Dashboard <span class="admin-badge">ADMIN</span></h4><p>OPay: <b class="click-num" onclick="copyAcct()">9038527899 - Khalid Yusuf</b><br>Total Users: <b id="totalUsers">0</b> | Orders: <b id="totalOrders">0</b> | Sales: <b id="totalSales">₦0</b></p><button class="btn btn-gold" type="button" onclick="resetAllPlans()">Reset Plans</button><button class="btn btn-outline" type="button" onclick="resetAllData()">Delete All Data</button></div>
+
+    <!-- CHANGE PRICE - A SAMA - SABO -->
+    <div class="card" style="border:2px solid #FFD700"><h4>💰 CHANGE PRICE - A NAN AKE CANZA FARASHI</h4><p style="font-size:13px;color:#A0A0C0">Zabi Plan, saka sabon farashi, danna Change Price. Users zasu ga sabon farashi da kanta.</p><br><label>Zabi Plan:</label><select id="changePriceSelect"></select><label>Sabon Farashi (₦):</label><input id="changePriceInput" type="number" placeholder="e.g 700"><button class="btn btn-gold" type="button" onclick="changePriceFromTop()">✅ Change Price Now</button><p id="changePriceMsg" style="color:#00E676;margin-top:8px"></p></div>
+
+    <div class="card"><h4>Fund Requests</h4><div id="allFunds"></div></div>
+    <div class="card"><h4>Add New Plan</h4><select id="pService"><option value="Data">Data</option><option value="Airtime">Airtime</option><option value="Cable">Cable</option><option value="Electricity">Electricity</option><option value="Exam">Exam</option><option value="Betting">Betting</option><option value="Airtime2Cash">Airtime2Cash</option></select><input id="pNet" placeholder="Network - MTN / DSTV / IKEDC..."><input id="pName" placeholder="Plan Name - e.g MTN 1GB"><input id="pPlanCode" placeholder="Clubkonnect Plan Code - e.g M1"><input id="pPrice" type="number" placeholder="Price - 650"><button class="btn btn-gold" type="button" onclick="addPlan()">Add Plan</button></div>
+    <div class="section"><h4>All Orders</h4><div id="allOrders"></div></div>
+    <div class="section"><h4>All Plans - Tap Edit Price to Change Price</h4><div id="allPlans"></div></div>
+    <div class="section"><h4>All Users - USER DATABASE</h4><div id="allUsers"></div></div>
+  </div>
+
+  <div class="chat-label" onclick="chatAdmin()">Chat With Us</div><div class="chat-float" onclick="chatAdmin()">💬</div>
+  <div class="bottom"><div class="active" onclick="goHome(this);showPage('home')"><span>🏠</span>Home</div><div onclick="goHome(this);openService('Data')"><span>📶</span>Buy</div><div onclick="goHome(this);showPage('fund')"><span>💰</span>Fund</div><div onclick="goHome(this);showPage('history')"><span>📜</span>History</div><div onclick="goHome(this);showPage('profile')"><span>👤</span>Profile</div></div>
+</div>
+<script>
+const ADMIN_OPAY_NUMBER = "9038527899";
+const ADMIN_OPAY_NAME = "Khalid Yusuf";
+const ADMIN_WHATSAPP = "2349038527899";
+const PAYSTACK_PUBLIC_KEY = "pk_test_XXXXXXXXXXXXXXXX"; // SAKA NAKA pk_live_ ANAN
+const SERVICE_COLORS = { Data: "#FFD700", Airtime: "#00E676", Cable: "#2196F3", Electricity: "#FF9800", Exam: "#FF7043", Betting: "#E91E63", Airtime2Cash: "#00BCD4" };
+const NET_COLORS = { MTN: "#FFD700", Airtel: "#E40000", Glo: "#00C853", "9mobile": "#006400", DSTV: "#2196F3", GOTV: "#FF5722", Startimes: "#FFC107", IKEDC: "#FFEB3B", AEDC: "#FF9800", WAEC: "#FF7043", NECO: "#00C853", JAMB: "#2196F3", SportyBet: "#00E676", Bet9ja: "#00C853", OPay: "#00C853" };
+function svgLogo(bg, text, textColor, sub){ sub=sub||""; return '<div style="width:100%;height:100%;background:'+bg+';border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:4px;overflow:hidden"><span style="font-weight:900;font-size:'+(text.length>6?15:21)+'px;color:'+textColor+';letter-spacing:-0.5px;line-height:1;text-align:center">'+text+'</span>'+(sub?'<span style="font-size:8px;font-weight:700;color:'+textColor+';letter-spacing:0.5px">'+sub+'</span>':'')+'</div>'; }
+function getLogoHTML(net){ if(net==="MTN") return svgLogo("#FFCC00","MTN","#000","Everywhere you go"); if(net==="Airtel") return svgLogo("#E40000","airtel","#fff",""); if(net==="Glo") return svgLogo("#00A651","Glo","#fff","Unlimited"); if(net==="9mobile") return svgLogo("#006400","9mobile","#fff",""); if(net==="DSTV") return svgLogo("#0B6ED1","DStv","#fff",""); if(net==="GOTV") return svgLogo("#FF6B00","GOtv","#fff",""); if(net==="Startimes") return svgLogo("#FFC107","StarTimes","#000",""); if(net==="IKEDC") return svgLogo("#FFEB3B","IKEDC","#000","Ikeja Electric"); if(net==="AEDC") return svgLogo("#FF9800","AEDC","#fff","Abuja Electric"); if(net==="WAEC") return svgLogo("#1A237E","WAEC","#FFD700",""); if(net==="NECO") return svgLogo("#00C853","NECO","#fff",""); if(net==="JAMB") return svgLogo("#1565C0","JAMB","#fff",""); if(net==="SportyBet") return svgLogo("#00C853","SportyBet","#fff",""); if(net==="Bet9ja") return svgLogo("#00A651","Bet9ja","#FFD700",""); if(net==="OPay") return svgLogo("#1DCF9F","OPay","#fff",""); return svgLogo("#333",net,"#fff",""); }
+function getServiceLogoHTML(service){ if(service==="Data") return getLogoHTML("MTN"); if(service==="Airtime") return getLogoHTML("Airtel"); if(service==="Cable") return getLogoHTML("DSTV"); if(service==="Electricity") return getLogoHTML("IKEDC"); if(service==="Exam") return getLogoHTML("WAEC"); if(service==="Betting") return getLogoHTML("SportyBet"); if(service==="Airtime2Cash") return getLogoHTML("Glo"); return getLogoHTML(service); }
+function buildHomeGrids(){
+  let services = ["Data","Airtime","Cable","Electricity","Exam","Betting","Airtime2Cash","Data"];
+  let serviceNames = ["MTN Data","Airtel Airtime","DSTV Cable","IKEDC Power","WAEC Exam","SportyBet","Glo Cash","Quick Buy"];
+  let sGrid = document.getElementById("servicesGrid");
+  if(sGrid){ sGrid.innerHTML = services.map((s,i)=>{ let c=SERVICE_COLORS[s]||"#FFD700"; return '<div class="grid-item" onclick="openService(\''+s+'\')" style="border-color:'+c+'"><div style="width:100%;height:56px">'+getServiceLogoHTML(s)+'</div><span>'+serviceNames[i]+'</span></div>'; }).join(""); }
+  let nets = ["MTN","Airtel","Glo","9mobile","DSTV","GOTV","Startimes","IKEDC"];
+  let netNames = ["MTN","Airtel","Glo","9mobile","DSTV","GOTV","StarTimes","IKEDC"];
+  let nGrid = document.getElementById("networksGrid");
+  if(nGrid){ nGrid.innerHTML = nets.map((n,i)=>{ let c=NET_COLORS[n]||"#FFD700"; let svc=(n==="DSTV"||n==="GOTV"||n==="Startimes")?"Cable":(n==="IKEDC"?"Electricity":"Data"); return '<div class="grid-item" onclick="openService(\''+svc+'\');setNet(\''+n+'\')" style="border-color:'+c+'"><div style="width:100%;height:56px">'+getLogoHTML(n)+'</div><span>'+netNames[i]+'</span></div>'; }).join(""); }
+  let o1=document.getElementById("opayLogoMini"); if(o1) o1.innerHTML='<div style="width:100%;height:100%">'+getLogoHTML("OPay")+'</div>';
+  let o2=document.getElementById("opayLogoBig"); if(o2) o2.innerHTML='<div style="width:100%;height:100%">'+getLogoHTML("OPay")+'</div>';
+}
+let currentOTP=""; let otpPhone=""; let users=[]; let currentUser=null; let orders=[]; let funds=[]; let plans=null; let curService="Data"; let curNet="MTN"; let selectedPlan=null; let balanceHidden=false; let proofData="";
+let defaultPlans=[
+  {service:"Data",net:"MTN",name:"MTN SME 500MB - 30 Days",price:350,plan_code:"M500"},{service:"Data",net:"MTN",name:"MTN SME 1GB - 30 Days",price:650,plan_code:"M1"},{service:"Data",net:"MTN",name:"MTN SME 2GB - 30 Days",price:1300,plan_code:"M2"},{service:"Data",net:"MTN",name:"MTN SME 3GB - 30 Days",price:1900,plan_code:"M3"},{service:"Data",net:"MTN",name:"MTN SME 5GB - 30 Days",price:3000,plan_code:"M5"},{service:"Data",net:"MTN",name:"MTN SME 10GB - 30 Days",price:5500,plan_code:"M10"},
+  {service:"Data",net:"Airtel",name:"Airtel SME 500MB - 30 Days",price:400,plan_code:"A500"},{service:"Data",net:"Airtel",name:"Airtel SME 1GB - 30 Days",price:700,plan_code:"A1"},{service:"Data",net:"Airtel",name:"Airtel SME 2GB - 30 Days",price:1400,plan_code:"A2"},
+  {service:"Data",net:"Glo",name:"Glo 500MB - 30 Days",price:350,plan_code:"G500"},{service:"Data",net:"Glo",name:"Glo 1GB - 30 Days",price:600,plan_code:"G1"},{service:"Data",net:"Glo",name:"Glo 2GB - 30 Days",price:1200,plan_code:"G2"},
+  {service:"Data",net:"9mobile",name:"9mobile 500MB - 30 Days",price:400,plan_code:"N500"},{service:"Data",net:"9mobile",name:"9mobile 1GB - 30 Days",price:750,plan_code:"N1"},
+  {service:"Airtime",net:"MTN",name:"MTN Airtime 100",price:99,plan_code:""},{service:"Airtime",net:"MTN",name:"MTN Airtime 500",price:495,plan_code:""},{service:"Airtime",net:"MTN",name:"MTN Airtime 1000",price:990,plan_code:""},
+  {service:"Cable",net:"GOTV",name:"GOTV Jolli",price:3900,plan_code:"JOLLI"},{service:"Cable",net:"DSTV",name:"DSTV Padi",price:3600,plan_code:"PADI"},{service:"Cable",net:"Startimes",name:"Startimes Nova",price:1500,plan_code:"NOVA"},
+  {service:"Electricity",net:"IKEDC",name:"IKEDC 1000",price:1000,plan_code:""},{service:"Electricity",net:"AEDC",name:"AEDC 1000",price:1000,plan_code:""},
+  {service:"Exam",net:"WAEC",name:"WAEC Result Checker",price:3500,plan_code:""},{service:"Exam",net:"NECO",name:"NECO Token",price:900,plan_code:""},{service:"Exam",net:"JAMB",name:"JAMB E-Pin",price:4700,plan_code:""},
+  {service:"Betting",net:"SportyBet",name:"SportyBet 1000",price:1000,plan_code:""},{service:"Betting",net:"Bet9ja",name:"Bet9ja 1000",price:1000,plan_code:""},
+];
+const PREFIXES={ MTN:["0703","0704","0706","0803","0806","0810","0813","0814","0816","0903","0906","0913","0916"], Airtel:["0701","0708","0802","0808","0812","0902","0904","0907","0912"], Glo:["0705","0805","0807","0811","0815","0905","0915"], "9mobile":["0809","0817","0818","0909","0908"] };
+function getNetworkFromNumber(phone){ let p=cleanPhone(phone); if(p.length<4) return null; let pre=p.slice(0,4); for(let net in PREFIXES){ if(PREFIXES[net].includes(pre)) return net; } return null; }
+function getCableFromIUC(iuc){ let s=String(iuc||"").trim().replace(/[^0-9]/g,""); if(s.length<8) return null; let f=s.charAt(0); if(f==="1") return "DSTV"; if(f==="2") return "GOTV"; if(f==="0"||f==="3") return "Startimes"; if(s.length===10) return "DSTV"; return null; }
+function showNetLogo(net){ let box=document.getElementById("netLogoBox"); let imgDiv=document.getElementById("netLogoImg"); let color=NET_COLORS[net]||"#FFD700"; imgDiv.innerHTML='<div style="width:44px;height:38px">'+getLogoHTML(net)+'</div>'; imgDiv.style.display="block"; box.style.background="#fff"; box.style.border="2px solid "+color; return color; }
+function detectNetwork(){ let phone=document.getElementById("buyPhone").value; let hint=document.getElementById("netHint"); let imgDiv=document.getElementById("netLogoImg"); if(curService==="Cable"){ let cable=getCableFromIUC(phone); if(!cable){ imgDiv.innerHTML=""; hint.innerText=phone.length>=8?"Enter complete IUC Number":"Enter IUC Number - Logo will appear"; return; } showNetLogo(cable); if(curNet!==cable){ curNet=cable; buildNets(); loadPlans(); } hint.innerText="Network detected - Logo displayed"; return; } let net=getNetworkFromNumber(phone); if(!net){ imgDiv.innerHTML=""; hint.innerText=phone.length>=4?"Invalid prefix - Check number":"Enter recipient number - Logo will appear"; return; } showNetLogo(net); if(curService==="Data"||curService==="Airtime"){ if(curNet!==net){ curNet=net; buildNets(); loadPlans(); } } hint.innerText="Network detected - Logo displayed"; }
+function loadLocalUsers(){ try{ let saved=localStorage.getItem("sobality_users_backup"); if(saved){ let lu=JSON.parse(saved); if(lu&&lu.length>0&&users.length===0){ users=lu; render(); } } }catch(e){} }
+function saveLocalUsers(){ try{ localStorage.setItem("sobality_users_backup",JSON.stringify(users)); }catch(e){} try{ localStorage.setItem("sobality_orders_backup",JSON.stringify(orders)); }catch(e){} try{ localStorage.setItem("sobality_funds_backup",JSON.stringify(funds)); }catch(e){} }
+loadLocalUsers();
+function loadData(){ if(!db) return; db.collection("sobality").doc("main").onSnapshot((doc)=>{ if(doc.exists){ let d=doc.data(); let fbUsers=d.users||[]; users.forEach(lu=>{ if(!fbUsers.find(fu=>cleanPhone(fu.phone)===cleanPhone(lu.phone))) fbUsers.push(lu); }); users=fbUsers; orders=d.orders||[]; funds=d.funds||[]; plans=(d.plans&&d.plans.length>0)?d.plans:defaultPlans; saveLocalUsers(); if(currentUser){ let u=users.find(x=>cleanPhone(x.phone)===cleanPhone(currentUser.phone)); if(u) currentUser=u; } render(); } else { plans=defaultPlans; saveAll(); } }); }
+let saveTimer=null;
+function saveAll(){ if(!db) return; clearTimeout(saveTimer); saveTimer=setTimeout(()=>{ syncCurrentUser(); db.collection("sobality").doc("main").set({ users:users, orders:orders, funds:funds, plans:plans||defaultPlans, updatedAt:new Date().toISOString() }).catch(e=>console.log("Firebase error:",e)); try{ if(currentUser) localStorage.setItem("sobality_current_v6",JSON.stringify(currentUser)); }catch(e){} },300); }
+function syncCurrentUser(){ if(!currentUser) return; let i=users.findIndex(u=>cleanPhone(u.phone)===cleanPhone(currentUser.phone)); if(i>=0) users[i]=currentUser; else users.push(currentUser); }
+function resetAllPlans(){ if(!confirm("Reset all plans to default?")) return; plans=JSON.parse(JSON.stringify(defaultPlans)); saveAll(); render(); alert("Plans restored!"); }
+function resetAllData(){ if(!confirm("Delete ALL Users + Orders? This cannot be undone.")) return; if(!confirm("Are you sure?")) return; users=[]; orders=[]; funds=[]; plans=JSON.parse(JSON.stringify(defaultPlans)); currentUser=null; try{ localStorage.removeItem("sobality_current_v6"); localStorage.removeItem("sobality_users_backup"); }catch(e){} saveAll(); render(); alert("All data deleted."); }
+function cleanPhone(p){ p=String(p||"").trim().replace(/[\s-]/g,""); if(p.indexOf("+234")===0) p="0"+p.slice(4); if(p.indexOf("234")===0&&p.length===13) p="0"+p.slice(3); return p; }
+function togglePass(id,el){ let f=document.getElementById(id); f.type=f.type==="password"?"text":"password"; el.innerText=f.type==="password"?"👁️":"🙈"; }
+function toggleBalance(){ if(!currentUser) return; balanceHidden=!balanceHidden; document.getElementById("balanceEye").innerText=balanceHidden?"🙈":"👁️"; document.getElementById("wallet").innerText=balanceHidden?"₦****.**":"₦"+Number(currentUser.wallet||0).toFixed(2); }
+function showAuthTab(t){ document.getElementById("loginPart").classList.toggle("hidden",t!=="login"); document.getElementById("signupPart").classList.toggle("hidden",t!=="signup"); document.getElementById("tabL").classList.toggle("on",t==="login"); document.getElementById("tabR").classList.toggle("on",t==="signup"); }
+function showAuth(t){ document.getElementById("loginCard").classList.toggle("hidden",t!=="login"&&t!=="signup"); document.getElementById("forgotCard").classList.toggle("hidden",t!=="forgot"); document.getElementById("adminLoginCard").classList.toggle("hidden",t!=="admin"); if(t==="signup") showAuthTab("signup"); if(t==="login") showAuthTab("login"); }
+function chatAdmin(){ let m=currentUser?"Hello Sobality Data, I am "+currentUser.name+" ("+currentUser.phone+"). I need help.":"Hello Sobality Data, I need help."; window.open("https://wa.me/"+ADMIN_WHATSAPP+"?text="+encodeURIComponent(m),"_blank"); }
+function sendOTP(){ let p=cleanPhone(document.getElementById("fpPhone").value); if(!p||p.length!==11){ alert("Enter your number - 080..."); return; } let u=users.find(x=>cleanPhone(x.phone)===p); if(!u){ alert("No account with this number. Please register first."); showAuth("signup"); return; } currentOTP=String(Math.floor(100000+Math.random()*900000)); otpPhone=p; document.getElementById("otpShow").innerText=currentOTP; document.getElementById("otpArea").classList.remove("hidden"); alert("Your OTP is: "+currentOTP); }
+function resetPass(){ let otp=document.getElementById("fpOTP").value.trim(); let np=document.getElementById("fpNewPass").value; let np2=document.getElementById("fpNewPass2").value; if(otp!==currentOTP){ alert("Incorrect OTP."); return; } if(!np||np.length<4){ alert("New password must be at least 4"); return; } if(np!==np2){ alert("Passwords do not match"); return; } let u=users.find(x=>cleanPhone(x.phone)===otpPhone); if(!u){ alert("User not found"); return; } u.pass=np; syncCurrentUser(); if(currentUser&&cleanPhone(currentUser.phone)===otpPhone) currentUser.pass=np; saveAll(); saveLocalUsers(); currentOTP=""; alert("Password changed!"); showAuth("login"); document.getElementById("loginPhone").value=otpPhone; }
+function doSignup(){ let n=document.getElementById("suName").value.trim(); let p=cleanPhone(document.getElementById("suPhone").value); let p1=document.getElementById("suPass").value; let p2=document.getElementById("suPass2").value; if(!n||n.length<3){ alert("Enter your full name"); return; } if(!p||p.length!==11||p.charAt(0)!=="0"){ alert("Invalid number. Example: 08012345678"); return; } if(!p1||p1.length<4){ alert("Password must be at least 4 characters"); return; } if(p1!==p2){ alert("Passwords do not match"); return; } loadLocalUsers(); if(users.find(u=>cleanPhone(u.phone)===p)){ alert("This number is already registered. Please login."); document.getElementById("loginPhone").value=p; showAuthTab("login"); return; } let nu={name:n,phone:p,pass:p1,wallet:0,created:new Date().toLocaleString()}; users.push(nu); currentUser=nu; syncCurrentUser(); saveLocalUsers(); saveAll(); alert("Welcome "+n+"! Account created successfully."); initApp(); }
+function doLogin(){ let p=cleanPhone(document.getElementById("loginPhone").value); let pw=document.getElementById("loginPass").value.trim(); if(!p||!pw){ alert("Enter your number and password"); return; } loadLocalUsers(); if(users.length===0){ document.getElementById("loginError").innerText="Loading your account... Please wait 2 seconds and try again."; setTimeout(function(){ loadLocalUsers(); doLoginRetry(p,pw); },1500); return; } doLoginRetry(p,pw); }
+function doLoginRetry(p,pw){
+  p = cleanPhone(p); pw = String(pw).trim();
+  let u = users.find(x=>cleanPhone(x.phone)===p && String(x.pass).trim()===pw);
+  if(!u){
+    let exists = users.find(x=>cleanPhone(x.phone)===p);
+    if(exists){ document.getElementById("loginError").innerText="Password is incorrect. Try Forgot Password."; alert("Password is incorrect for "+p+". Click Forgot Password to reset it."); }
+    else { document.getElementById("loginError").innerText="No account with this number. Please Register first."; alert("No account found with "+p+". Please Register first."); showAuthTab("signup"); document.getElementById("suPhone").value=p; }
+    return;
+  }
+  currentUser = u;
+  if(typeof currentUser.wallet!=="number") currentUser.wallet = Number(currentUser.wallet||0);
+  try{ localStorage.setItem("sobality_current_v6", JSON.stringify(currentUser)); }catch(e){}
+  saveLocalUsers(); saveAll();
+  document.getElementById("loginError").innerText="";
+  document.getElementById("authBox").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  initApp();
+}
+function adminLogin(){ let u=document.getElementById("adminUser").value.trim().toLowerCase(); let p=document.getElementById("adminPass").value.trim(); fetch('/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:u,pass:p})}).then(r=>r.json()).then(d=>{ if(d.ok){ try{ localStorage.setItem("sobality_admin_v6","yes"); }catch(e){} initApp(); showPage("admin"); } else { document.getElementById("adminError").innerText="Incorrect"; } }).catch(()=>{ document.getElementById("adminError").innerText="Server error - try again"; }); }
+function logout(){ try{ localStorage.removeItem("sobality_current_v6"); localStorage.removeItem("sobality_admin_v6"); }catch(e){} currentUser = null; document.getElementById("app").classList.add("hidden"); document.getElementById("authBox").classList.remove("hidden"); showAuth("login"); }
+function initApp(){ if(!currentUser&&!localStorage.getItem("sobality_admin_v6")) return; document.getElementById("authBox").classList.add("hidden"); document.getElementById("app").classList.remove("hidden"); document.getElementById("vAcct").innerText=ADMIN_OPAY_NUMBER; document.getElementById("vName").innerText=ADMIN_OPAY_NAME; document.getElementById("fundAcct").innerText=ADMIN_OPAY_NUMBER; document.getElementById("fundName").innerText=ADMIN_OPAY_NAME; if(currentUser){ document.getElementById("userName").innerText=currentUser.name; document.getElementById("userPhone").innerText=currentUser.phone; document.getElementById("avatarLetter").innerText=currentUser.name.charAt(0).toUpperCase(); document.getElementById("avatarBig").innerText=currentUser.name.charAt(0).toUpperCase(); document.getElementById("profileName").innerText=currentUser.name; document.getElementById("profilePhone").innerText=currentUser.phone; document.getElementById("profilePhone2").innerText=currentUser.phone; document.getElementById("profileWallet").innerText="₦"+Number(currentUser.wallet||0).toLocaleString(); document.getElementById("profileSince").innerText=currentUser.created||"-"; document.getElementById("profileOrders").innerText=orders.filter(o=>o.user===currentUser.phone).length; } else { document.getElementById("userName").innerText="Admin"; document.getElementById("userPhone").innerText="admin@sobality.com"; } buildHomeGrids(); render(); }
+function goHome(el){ document.querySelectorAll(".bottom div").forEach(d=>d.classList.remove("active")); if(el) el.classList.add("active"); }
+function showPage(p){ ["homePage","buyPage","fundPage","transferPage","historyPage","adminPage","profilePage"].forEach(id=>document.getElementById(id).classList.add("hidden")); let m={fund:"fundPage",transfer:"transferPage",history:"historyPage",admin:"adminPage",home:"homePage",profile:"profilePage",buy:"buyPage"}; if(m[p]) document.getElementById(m[p]).classList.remove("hidden"); render(); }
+function buildServiceTabs(){ let s=["Data","Airtime","Cable","Electricity","Exam","Betting","Airtime2Cash"]; document.getElementById("serviceTabs").innerHTML=s.map(x=>{ let c=SERVICE_COLORS[x]||"#FFD700"; let a=curService===x; return '<div class="service-tab" style="border-color:'+c+';'+(a?'background:'+c:'')+'" onclick="openService(\''+x+'\')"><div style="width:60px;height:38px">'+getServiceLogoHTML(x)+'</div></div>'; }).join(""); }
+function openService(s){ curService=s; document.getElementById("buyTitle").innerText="Buy "+s; document.getElementById("buyTitle").style.color=SERVICE_COLORS[s]||"#FFD700"; let input=document.getElementById("buyPhone"); if(s==="Cable"){ input.placeholder="Enter IUC Number - e.g 1023456789"; input.maxLength=11; } else if(s==="Electricity"){ input.placeholder="Enter Meter Number"; input.maxLength=13; } else { input.placeholder="Enter number - e.g 08012345678"; input.maxLength=11; } showPage("buy"); buildServiceTabs(); buildNets(); loadPlans(); }
+function buildNets(){ let n=[]; (plans||defaultPlans).forEach(p=>{ if(p.service===curService&&n.indexOf(p.net)===-1) n.push(p.net); }); if(n.indexOf(curNet)===-1) curNet=n[0]; document.getElementById("netTabs").innerHTML=n.map(x=>{ let c=NET_COLORS[x]||"#FFD700"; let a=x===curNet; return '<div class="net-item" style="border-color:'+c+';'+(a?'background:'+c:'')+'" onclick="setNet(\''+x+'\')"><div style="width:60px;height:38px">'+getLogoHTML(x)+'</div></div>'; }).join(""); }
+function setNet(n){ curNet=n; buildNets(); loadPlans(); }
+function loadPlans(){ let h=""; (plans||defaultPlans).forEach(p=>{ if(p.service===curService&&p.net===curNet){ let pc=NET_COLORS[p.net]||"#FFD700"; h+='<div class="plan" style="border-left:4px solid '+pc+'"><span style="display:flex;align-items:center;gap:10px"><div class="plan-logo">'+getLogoHTML(p.net)+'</div><span>'+p.name+'</span></span><b>₦'+p.price+' <button style="width:auto;padding:8px 12px;border-radius:8px;background:'+pc+';color:#000;font-weight:700" onclick="selectPlan(\''+p.service+'\',\''+p.net+'\',\''+p.name+'\','+p.price+',\''+(p.plan_code||"")+'\')">Select</button></b></div>'; } }); document.getElementById("plans").innerHTML=h||"No plan available"; }
+function selectPlan(s,n,name,pr,code){ selectedPlan={service:s,net:n,name:name,price:pr,plan_code:code||""}; document.getElementById("msg").innerText="You selected: "+name+" - ₦"+pr; document.getElementById("payBtnPrice").innerText="₦"+pr; }
+function setFund(a){ document.getElementById("fundAmt").value=a; }
+function previewProof(e){ let f=e.target.files[0]; if(!f) return; let r=new FileReader(); r.onload=function(ev){ proofData=ev.target.result; let img=document.getElementById("proofPreview"); img.src=proofData; img.classList.remove("hidden"); }; r.readAsDataURL(f); }
+// AUTO FUND - PAYSTACK
+function fundWalletAuto(){
+  if(!currentUser){ alert("Please login first"); return; }
+  let amt=parseInt(document.getElementById("fundAmt").value);
+  if(!amt||amt<100){ alert("Enter amount 100 and above"); return; }
+  let handler=PaystackPop.setup({key:PAYSTACK_PUBLIC_KEY,email:currentUser.phone+"@sobality.com",amount:amt*100,currency:"NGN",callback:async function(res){
+    let r=await fetch('/.netlify/functions/verify-payment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({reference:res.reference})});
+    let d=await r.json();
+    if(d.ok){ currentUser.wallet=Number(currentUser.wallet||0)+Number(d.amount); syncCurrentUser(); saveAll(); render(); document.getElementById("fundMsgAuto").innerText="SUCCESS! ₦"+d.amount+" added AUTO"; alert("Fund Successful ₦"+d.amount+" AUTO"); } else alert("Verification failed");
+  },onClose:function(){}});
+  handler.openIframe();
+}
+function fundWallet(){ if(!currentUser){ alert("Please login first"); showAuth("login"); return; } let amt=parseInt(document.getElementById("fundAmt").value); let sName=document.getElementById("fundSenderName").value.trim(); let sPhone=cleanPhone(document.getElementById("fundSenderPhone").value); let ref=document.getElementById("fundRef").value.trim(); if(!amt||isNaN(amt)||amt<100){ alert("Enter amount 100 and above. Send money to Opay: "+ADMIN_OPAY_NUMBER); return; } if(!sName||sName.length<3){ alert("Enter your name"); return; } if(!sPhone||sPhone.length!==11){ alert("Enter the number you sent from - 080..."); return; } if(!confirm("Are you sure you sent ₦"+amt.toLocaleString()+" to Opay: "+ADMIN_OPAY_NUMBER+" - "+ADMIN_OPAY_NAME+"?")) return; funds.unshift({amount:amt,senderName:sName,senderPhone:sPhone,ref:ref||"No Ref",proof:proofData||"",status:"Pending",user:currentUser.phone,userName:currentUser.name,time:new Date().toLocaleString()}); saveAll(); saveLocalUsers(); proofData=""; document.getElementById("fundAmt").value=""; document.getElementById("fundSenderName").value=""; document.getElementById("fundSenderPhone").value=""; document.getElementById("fundRef").value=""; document.getElementById("fundProof").value=""; document.getElementById("proofPreview").classList.add("hidden"); document.getElementById("fundMsg").innerText="Proof sent! Admin will check Opay and Approve."; alert("Proof sent!"); render(); }
+function approveFund(i){ let f=funds[i]; if(f.status!=="Pending") return; if(!confirm("Are you sure ₦"+Number(f.amount).toLocaleString()+" from "+f.senderName+" arrived in your Opay?")) return; let u=users.find(x=>cleanPhone(x.phone)===cleanPhone(f.user)); if(!u){ alert("User not found"); return; } u.wallet=Number(u.wallet||0)+Number(f.amount); if(currentUser&&cleanPhone(currentUser.phone)===cleanPhone(f.user)) currentUser.wallet=u.wallet; f.status="Approved"; syncCurrentUser(); saveAll(); saveLocalUsers(); render(); alert("Approved!"); }
+function rejectFund(i){ if(!confirm("Reject this fund?")) return; funds[i].status="Rejected"; saveAll(); render(); }
+function copyAcct(){ let text=ADMIN_OPAY_NUMBER; if(navigator.clipboard&&window.isSecureContext){ navigator.clipboard.writeText(text).then(()=>alert("Copied: "+text+" - "+ADMIN_OPAY_NAME)).catch(()=>fallbackCopy(text)); } else { fallbackCopy(text); } }
+function fallbackCopy(text){ let ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); alert("Copied: "+text); }catch(e){ prompt("Copy this number:",text); } document.body.removeChild(ta); }
+function transfer(){ if(!currentUser) return; let ph=cleanPhone(document.getElementById("trPhone").value); let amt=parseInt(document.getElementById("trAmt").value); if(!ph||!amt||amt<100){ alert("Enter number and amount 100 and above"); return; } if(cleanPhone(currentUser.phone)===ph){ alert("You cannot send money to yourself"); return; } let rec=users.find(u=>cleanPhone(u.phone)===ph); if(!rec){ alert("User not found."); return; } if(Number(currentUser.wallet||0)<amt){ alert("Wallet balance is not enough."); return; } if(!confirm("Send ₦"+amt.toLocaleString()+" to "+rec.name+" ("+ph+")?")) return; currentUser.wallet=Number(currentUser.wallet)-amt; rec.wallet=Number(rec.wallet||0)+amt; syncCurrentUser(); let idx=users.findIndex(u=>cleanPhone(u.phone)===ph); if(idx>=0) users[idx]=rec; orders.unshift({service:"Transfer",name:"Transfer to "+rec.name,price:amt,phone:ph,status:"Approved",user:currentUser.phone,time:new Date().toLocaleString()}); saveAll(); saveLocalUsers(); alert("Transfer successful"); render(); }
+// AUTO BUY - CLUBKONNECT
+async function buy(){
+  if(!currentUser){ alert("Please login first"); return; }
+  let phone=cleanPhone(document.getElementById("buyPhone").value);
+  if(!selectedPlan){ alert("Select a plan first"); return; }
+  if(!phone||phone.length<10){ alert("Enter RECIPIENT NUMBER correctly."); return; }
+  if(Number(currentUser.wallet||0)<selectedPlan.price){ alert("Wallet balance is not enough. Fund wallet first."); showPage("fund"); return; }
+  if(!confirm("Pay ₦"+selectedPlan.price+" for "+selectedPlan.name+" TO: "+phone+"? AUTO")) return;
+  currentUser.wallet=Number(currentUser.wallet)-selectedPlan.price; syncCurrentUser();
+  let order={service:selectedPlan.service,name:selectedPlan.name,price:selectedPlan.price,phone:phone,status:"Processing",user:currentUser.phone,time:new Date().toLocaleString()};
+  orders.unshift(order); saveAll(); saveLocalUsers(); render();
+  try{
+    let r=await fetch('/.netlify/functions/buy-data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:selectedPlan.service,network:selectedPlan.net,plan_code:selectedPlan.plan_code,phone,amount:selectedPlan.price,iuc:phone})});
+    let d=await r.json();
+    if(d.ok){ order.status="Approved"; saveAll(); render(); alert("SUCCESS! Sent AUTO via Clubkonnect"); }
+    else { currentUser.wallet=Number(currentUser.wallet)+selectedPlan.price; order.status="Failed - Refunded"; syncCurrentUser(); saveAll(); render(); alert("Delivery failed, refunded AUTO"); }
+  }catch(e){ currentUser.wallet=Number(currentUser.wallet)+selectedPlan.price; order.status="Failed - Refunded"; syncCurrentUser(); saveAll(); render(); alert("Network error, refunded"); }
+}
+function addPlan(){ let s=document.getElementById("pService").value; let n=document.getElementById("pNet").value.trim(); let name=document.getElementById("pName").value.trim(); let code=document.getElementById("pPlanCode").value.trim(); let pr=parseInt(document.getElementById("pPrice").value); if(!s||!n||!name||!pr||pr<=0){ alert("Fill all fields"); return; } if(!plans) plans=defaultPlans; plans.push({service:s,net:n,name:name,price:pr,plan_code:code}); saveAll(); render(); alert("Plan added"); }
+function deletePlan(i){ if(!confirm("Delete this plan?")) return; plans.splice(i,1); saveAll(); render(); }
+function editPlanPrice(i){ let p=plans[i]; let newPrice=prompt("Edit Price for:\n"+p.name+"\nCurrent Price: ₦"+p.price+"\n\nEnter New Price:", p.price); if(newPrice===null) return; newPrice=parseInt(newPrice); if(!newPrice||newPrice<=0){ alert("Enter a valid price, e.g 700"); return; } plans[i].price=newPrice; saveAll(); render(); alert("Price updated! "+p.name+" is now ₦"+newPrice); }
+function editPlanName(i){ let p=plans[i]; let newName=prompt("Edit Plan Name:\nCurrent: "+p.name+"\n\nEnter New Name:", p.name); if(newName===null) return; newName=newName.trim(); if(!newName){ alert("Enter a valid name"); return; } plans[i].name=newName; saveAll(); render(); alert("Plan name updated!"); }
+function setStatus(i,st){ if(!confirm("Change to "+st+"?")) return; orders[i].status=st; saveAll(); render(); }
+// CHANGE PRICE FROM TOP - ADMIN
+function changePriceFromTop(){
+  let idx=parseInt(document.getElementById("changePriceSelect").value);
+  let np=parseInt(document.getElementById("changePriceInput").value);
+  if(isNaN(idx)) return alert("Zabi Plan da farko");
+  if(!np||np<=0) return alert("Saka sabon farashi, e.g 700");
+  let oldPrice=plans[idx].price;
+  plans[idx].price=np; saveAll(); render();
+  document.getElementById("changePriceMsg").innerText="✅ "+plans[idx].name+" ya canza daga ₦"+oldPrice+" zuwa ₦"+np;
+  alert("Price Changed! "+plans[idx].name+" : ₦"+oldPrice+" → ₦"+np);
+}
+function render(){
+  if(currentUser){
+    if(!balanceHidden) document.getElementById("wallet").innerText="₦"+Number(currentUser.wallet||0).toFixed(2);
+    let my=orders.filter(o=>o.user===currentUser.phone);
+    document.getElementById("myOrders").innerHTML=my.map(o=>{ let net=o.service==="Cable"?(o.name.includes("DSTV")?"DSTV":o.name.includes("GOTV")?"GOTV":"Startimes"):(o.service==="Data"||o.service==="Airtime")?(o.name.includes("MTN")?"MTN":o.name.includes("Airtel")?"Airtel":o.name.includes("Glo")?"Glo":"9mobile"):"MTN"; return '<div class="txn-row"><div class="txn-logo">'+getLogoHTML(net)+'</div><div style="flex:1"><b style="font-size:14px">'+o.name+'</b><br><small style="color:#A0A0C0">'+o.phone+' • '+o.time+'</small></div><div style="text-align:right"><b>₦'+Number(o.price).toLocaleString()+'</b><br><small style="color:'+(o.status==="Approved"?"#00E676":o.status==="Pending"?"#FFD700":"#FF5252")+';background:rgba(0,230,118,0.15);padding:2px 8px;border-radius:20px">● '+o.status+'</small></div></div>'; }).join("")||"No transaction";
+    document.getElementById("recentOrders").innerHTML=my.slice(0,4).map(o=>{ let net=o.service==="Cable"?(o.name.includes("DSTV")?"DSTV":o.name.includes("GOTV")?"GOTV":"Startimes"):(o.service==="Data"||o.service==="Airtime")?(o.name.includes("MTN")?"MTN":o.name.includes("Airtel")?"Airtel":o.name.includes("Glo")?"Glo":"9mobile"):"MTN"; return '<div class="txn-row"><div class="txn-logo">'+getLogoHTML(net)+'</div><div style="flex:1"><b style="font-size:14px">'+o.name+'</b><br><small style="color:#A0A0C0">Today • '+o.time+'</small></div><div style="text-align:right"><b>₦'+Number(o.price).toLocaleString()+'</b><br><small style="color:'+(o.status==="Approved"?"#00E676":o.status==="Pending"?"#FFD700":"#FF5252")+';background:rgba(0,230,118,0.15);padding:2px 8px;border-radius:20px">● '+o.status+'</small></div></div>'; }).join("")||'<div style="text-align:center;color:#A0A0C0;padding:20px">No transaction yet - Buy your first Data</div>';
+    document.getElementById("notifCount").innerText=my.length;
+    document.getElementById("profileWallet").innerText="₦"+Number(currentUser.wallet||0).toLocaleString();
+    document.getElementById("profileOrders").innerText=my.length;
+    let mf=funds.filter(f=>f.user===currentUser.phone);
+    document.getElementById("myFunds").innerHTML=mf.map(f=>'<div class="plan"><span>Fund ₦'+Number(f.amount).toLocaleString()+'<br><small>'+f.senderName+' - '+f.senderPhone+' | '+f.time+'</small>'+(f.proof?'<br><img src="'+f.proof+'" class="proof-img">':'')+'</span><b>'+f.status+'</b></div>').join("")||"No fund request";
+  }
+  document.getElementById("totalUsers").innerText=users.length;
+  document.getElementById("totalOrders").innerText=orders.length;
+  document.getElementById("totalSales").innerText="₦"+orders.filter(o=>o.status==="Approved").reduce((a,b)=>a+Number(b.price||0),0).toLocaleString();
+  // Change Price Dropdown
+  let cp=document.getElementById("changePriceSelect");
+  if(cp) cp.innerHTML=(plans||defaultPlans).map((p,i)=>'<option value="'+i+'">'+p.service+' - '+p.net+' - '+p.name+' - Current: ₦'+p.price+'</option>').join("");
+  document.getElementById("allFunds").innerHTML=funds.map((f,i)=>'<div class="plan" style="align-items:flex-start"><span><b>₦'+Number(f.amount).toLocaleString()+'</b> - '+f.userName+' ('+f.user+')<br><small>From: '+f.senderName+' - '+f.senderPhone+'<br>Ref: '+f.ref+'<br>'+f.time+'</small>'+(f.proof?'<br><img src="'+f.proof+'" class="proof-img">':'')+'</span><span style="text-align:right">'+(f.status==="Pending"?'<button style="background:green;width:auto" onclick="approveFund('+i+')">Approve</button><br><button style="background:red;width:auto;margin-top:6px" onclick="rejectFund('+i+')">Reject</button>':'<b>'+f.status+'</b>')+'</span></div>').join("")||"No fund request";
+  document.getElementById("allOrders").innerHTML=orders.map((o,i)=>'<div class="plan"><span>'+o.service+' - '+o.name+'<br><small>Send to: '+o.phone+' | '+o.user+' | '+o.time+'</small></span><span><button style="background:green;width:auto" onclick="setStatus('+i+',\'Approved\')">Approve</button> <button style="background:red;width:auto" onclick="setStatus('+i+',\'Rejected\')">Reject</button><br><b>'+o.status+'</b></span></div>').join("")||"No order";
+  document.getElementById("allPlans").innerHTML=(plans||defaultPlans).map((p,i)=>{ return '<div class="plan"><span style="display:flex;align-items:center;gap:8px"><div class="plan-logo">'+getLogoHTML(p.net)+'</div>'+p.service+' - '+p.net+' - '+p.name+' - <b>₦'+p.price+'</b></span><span class="admin-plan-btns"><button style="background:#FFD700;color:#000;width:auto" onclick="editPlanPrice('+i+')">Edit Price</button><button style="background:#2196F3;color:#fff;width:auto" onclick="editPlanName('+i+')">Edit Name</button><button style="background:red;width:auto" onclick="deletePlan('+i+')">Delete</button></span></div>'; }).join("");
+  document.getElementById("allUsers").innerHTML=users.map(u=>'<div class="plan"><span>'+u.name+' - '+u.phone+'</span><b>₦'+Number(u.wallet||0).toLocaleString()+'</b></div>').join("")||"No user yet";
+}
+window.addEventListener("load", function(){ setTimeout(function(){ let s=document.getElementById("splash"); if(s) s.classList.add("hide"); },1800); });
+setTimeout(function(){ let s=document.getElementById("splash"); if(s) s.classList.add("hide"); },3000);
+let _isAdmin = (window.location.pathname === "/admin" || window.location.pathname === "/admin.html" || window.location.search.indexOf("admin=sobality") !== -1);
+if(_isAdmin){ setTimeout(function(){ showAuth("admin"); },100); }
+try{
+  let isAdminLink = (window.location.pathname === "/admin" || window.location.pathname === "/admin.html" || window.location.search.indexOf("admin=sobality") !== -1);
+  let saved = localStorage.getItem("sobality_current_v6");
+  if(saved && !isAdminLink){
+    let u = JSON.parse(saved);
+    if(u && u.phone){ currentUser = u; setTimeout(()=>{ initApp(); }, 500); }
+  }
+}catch(e){}
+document.getElementById("authBox").classList.remove("hidden");
+buildHomeGrids();
+initFirebase();
+</script>
 </body>
 </html>
