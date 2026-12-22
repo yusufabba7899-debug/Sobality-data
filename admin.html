@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sobality Admin</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Arial,sans-serif}
+body{margin:0;background:#0B0B1A;color:#fff;padding:16px}
+h1{color:#FFD700;margin:8px 0 16px}
+.card{background:#17172E;border:1px solid #2A2A4A;border-radius:16px;padding:16px;margin-bottom:16px}
+input,select{width:100%;padding:13px;margin:6px 0;border-radius:10px;border:1px solid #333;background:#0F0F22;color:#fff}
+button{padding:11px 14px;border:0;border-radius:10px;background:#FFD700;color:#000;font-weight:700;cursor:pointer;margin:4px 2px}
+.green{background:#00C853;color:#fff}.red{background:#D32F2F;color:#fff}.blue{background:#2196F3;color:#fff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:#17172E;border-radius:14px;padding:14px;text-align:center}
+.stat b{color:#FFD700;font-size:20px;display:block}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;background:#0F0F22;padding:12px;border-radius:12px;margin:8px 0}
+small{color:#A0A0C0}.hidden{display:none}
+.tabs button{background:#222244;color:#fff}.tabs button.on{background:#FFD700;color:#000}
+img.proof{max-width:180px;border-radius:10px;margin-top:8px;display:block}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:16px}}
+</style>
+</head>
+<body>
+<h1>👑 Sobality Admin</h1>
+
+<div id="loginBox" class="card">
+  <h3>Admin Login</h3>
+  <input id="adminUser" placeholder="Admin Username">
+  <input id="adminPass" type="password" placeholder="Admin Password">
+  <button onclick="adminLogin()" style="width:100%">Login</button>
+  <p id="loginError" style="color:#FF5252"></p>
+  <small>Yi amfani da username da password din admin da kake amfani da su a app dinka. Ba admin / password ba ne.</small>
+</div>
+
+<div id="panel" class="hidden">
+  <div class="stats">
+    <div class="stat"><b id="totalUsers">0</b>Users</div>
+    <div class="stat"><b id="totalOrders">0</b>Orders</div>
+    <div class="stat"><b id="totalSales">₦0</b>Sales</div>
+  </div>
+  <p><small id="status">Loading...</small> <button class="red" onclick="logout()">Logout</button></p>
+
+  <div class="tabs">
+    <button class="on" onclick="tab('users',this)">Users</button>
+    <button onclick="tab('funds',this)">Funds</button>
+    <button onclick="tab('orders',this)">Orders</button>
+    <button onclick="tab('plans',this)">Plans / Price</button>
+  </div>
+
+  <div id="tab-users" class="card">
+    <h3>Users</h3>
+    <input id="searchUser" placeholder="Search name or phone" oninput="render()">
+    <div id="allUsers"></div>
+  </div>
+
+  <div id="tab-funds" class="card hidden"><h3>Fund Requests</h3><div id="allFunds"></div></div>
+  <div id="tab-orders" class="card hidden"><h3>Orders</h3><div id="allOrders"></div></div>
+
+  <div id="tab-plans" class="card hidden">
+    <h3>Add Plan</h3>
+    <select id="pService"><option>Data</option><option>Airtime</option><option>Cable</option><option>Electricity</option><option>Exam</option><option>Betting</option><option>Airtime2Cash</option></select>
+    <input id="pNet" placeholder="Network e.g MTN">
+    <input id="pName" placeholder="Plan name e.g MTN 1GB">
+    <input id="pPlanCode" placeholder="Plan code">
+    <input id="pPrice" type="number" placeholder="Price e.g 700">
+    <button onclick="addPlan()">Add Plan</button>
+    <h3>All Plans</h3>
+    <div id="allPlans"></div>
+  </div>
+</div>
+
+<script>
+let db=null, users=[], orders=[], funds=[], plans=[];
+
+function cleanPhone(p){p=String(p||"").trim().replace(/[\s-]/g,"");if(p.indexOf("+234")===0)p="0"+p.slice(4);if(p.indexOf("234")===0&&p.length===13)p="0"+p.slice(3);return p;}
+function money(n){return "₦"+Number(n||0).toLocaleString();}
+function esc(s){return String(s||"").replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+
+async function adminLogin(){
+  let u=document.getElementById("adminUser").value.trim().toLowerCase();
+  let p=document.getElementById("adminPass").value.trim();
+  try{
+    let r=await fetch('/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:u,pass:p})});
+    let d=await r.json();
+    if(!d.ok){document.getElementById("loginError").innerText="Incorrect username or password";return;}
+    localStorage.setItem("sobality_admin_v6","yes");
+    start();
+  }catch(e){
+    document.getElementById("loginError").innerText="Server error. Kada ka bude daga Desktop, ka upload a Netlify tukuna.";
+  }
+}
+function logout(){localStorage.removeItem("sobality_admin_v6");location.reload();}
+function tab(name,btn){
+  ["users","funds","orders","plans"].forEach(x=>document.getElementById("tab-"+x).classList.toggle("hidden",x!==name));
+  document.querySelectorAll(".tabs button").forEach(b=>b.classList.remove("on"));btn.classList.add("on");
+}
+
+async function start(){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("panel").classList.remove("hidden");
+  try{
+    let res=await fetch('/config'); let cfg=await res.json();
+    if(!firebase.apps.length) firebase.initializeApp(cfg);
+    db=firebase.firestore();
+    db.collection("sobality").doc("main").onSnapshot(function(doc){
+      if(!doc.exists){document.getElementById("status").innerText="Babu data a sobality/main";return;}
+      let d=doc.data();
+      users=d.users||[]; orders=d.orders||[]; funds=d.funds||[]; plans=d.plans||[];
+      document.getElementById("status").innerText="Connected ✅ Updated: "+(d.updatedAt||"");
+      render();
+    },function(e){document.getElementById("status").innerText="Firebase error: "+e.message;});
+  }catch(e){document.getElementById("status").innerText="Config error: "+e.message;}
+}
+
+function saveAll(){
+  if(!db)return;
+  return db.collection("sobality").doc("main").set({
+    users:users,orders:orders,funds:funds,plans:plans,updatedAt:new Date().toISOString()
+  },{merge:true}).catch(e=>alert("Save error: "+e.message));
+}
+
+function render(){
+  document.getElementById("totalUsers").innerText=users.length;
+  document.getElementById("totalOrders").innerText=orders.length;
+  document.getElementById("totalSales").innerText=money(orders.filter(o=>o.status==="Approved").reduce((a,b)=>a+Number(b.price||0),0));
+
+  let q=(document.getElementById("searchUser").value||"").toLowerCase();
+  document.getElementById("allUsers").innerHTML=users.map(function(u,i){
+    if(q && !(String(u.name).toLowerCase().includes(q)||String(u.phone).includes(q)))return "";
+    return '<div class="row"><span><b>'+esc(u.name)+'</b><br><small>'+esc(u.phone)+' | '+esc(u.created||"")+'</small><br><b style="color:#FFD700">'+money(u.wallet)+'</b></span>'+
+    '<span><button class="green" onclick="fundUser('+i+')">Fund</button><button onclick="deductUser('+i+')">Deduct</button><br>'+
+    '<button class="blue" onclick="resetPass('+i+')">Reset Pass</button><button class="red" onclick="deleteUser('+i+')">Delete</button></span></div>';
+  }).join("")||"No user yet";
+
+  document.getElementById("allFunds").innerHTML=funds.map(function(f,i){
+    return '<div class="row"><span><b>'+money(f.amount)+'</b> - '+esc(f.userName)+' ('+esc(f.user)+')<br><small>From: '+esc(f.senderName)+' - '+esc(f.senderPhone)+'<br>Ref: '+esc(f.ref)+'<br>'+esc(f.time)+'</small>'+
+    (f.proof?'<img class="proof" src="'+f.proof+'">':'')+'</span><span>'+
+    (f.status==="Pending"?'<button class="green" onclick="approveFund('+i+')">Approve</button><br><button class="red" onclick="rejectFund('+i+')">Reject</button>':'<b>'+esc(f.status)+'</b>')+
+    '</span></div>';
+  }).join("")||"No fund request";
+
+  document.getElementById("allOrders").innerHTML=orders.map(function(o,i){
+    return '<div class="row"><span><b>'+esc(o.service)+' - '+esc(o.name)+'</b><br><small>To: '+esc(o.phone)+' | User: '+esc(o.user)+'<br>'+esc(o.time)+'</small><br><b>'+money(o.price)+' - '+esc(o.status)+'</b></span>'+
+    '<span><button class="green" onclick="setStatus('+i+',\'Approved\')">Approve</button><br><button class="red" onclick="setStatus('+i+',\'Rejected\')">Reject</button></span></div>';
+  }).join("")||"No order";
+
+  document.getElementById("allPlans").innerHTML=plans.map(function(p,i){
+    return '<div class="row"><span>'+esc(p.service)+' - '+esc(p.net)+' - '+esc(p.name)+'<br><small>Code: '+esc(p.plan_code||"")+'</small><br><b style="color:#FFD700">'+money(p.price)+'</b></span>'+
+    '<span><button onclick="editPlanPrice('+i+')">Edit Price</button><button class="blue" onclick="editPlanName('+i+')">Edit Name</button><button class="red" onclick="deletePlan('+i+')">Delete</button></span></div>';
+  }).join("")||"No plan";
+}
+
+function fundUser(i){let a=parseInt(prompt("Fund "+users[i].name+" da nawa?"));if(!a||a<=0)return;users[i].wallet=Number(users[i].wallet||0)+a;saveAll();alert("Funded "+money(a));}
+function deductUser(i){let a=parseInt(prompt("Cire nawa daga "+users[i].name+"?"));if(!a||a<=0)return;users[i].wallet=Number(users[i].wallet||0)-a;saveAll();}
+function resetPass(i){let p=prompt("Sabon password na "+users[i].name);if(!p||p.length<4)return alert("Password ya kai 4");users[i].pass=p;saveAll();alert("Password changed");}
+function deleteUser(i){if(!confirm("Delete "+users[i].name+"?"))return;users.splice(i,1);saveAll();}
+
+function approveFund(i){
+  let f=funds[i];if(f.status!=="Pending")return;
+  if(!confirm("Ka tabbata "+money(f.amount)+" ya shiga Opay dinka?"))return;
+  let u=users.find(x=>cleanPhone(x.phone)===cleanPhone(f.user));
+  if(!u)return alert("User not found");
+  u.wallet=Number(u.wallet||0)+Number(f.amount);f.status="Approved";saveAll();alert("Approved");
+}
+function rejectFund(i){if(!confirm("Reject wannan fund din?"))return;funds[i].status="Rejected";saveAll();}
+function setStatus(i,st){orders[i].status=st;saveAll();}
+
+function addPlan(){
+  let s=document.getElementById("pService").value,n=document.getElementById("pNet").value.trim(),
+  name=document.getElementById("pName").value.trim(),code=document.getElementById("pPlanCode").value.trim(),
+  pr=parseInt(document.getElementById("pPrice").value);
+  if(!n||!name||!pr)return alert("Fill all fields");
+  plans.push({service:s,net:n,name:name,price:pr,plan_code:code});saveAll();alert("Plan added");
+}
+function editPlanPrice(i){let p=parseInt(prompt("New price for "+plans[i].name,plans[i].price));if(!p||p<=0)return;plans[i].price=p;saveAll();}
+function editPlanName(i){let n=prompt("New name",plans[i].name);if(!n)return;plans[i].name=n.trim();saveAll();}
+function deletePlan(i){if(!confirm("Delete plan?"))return;plans.splice(i,1);saveAll();}
+
+if(localStorage.getItem("sobality_admin_v6")==="yes") start();
+</script>
+</body>
+</html>
