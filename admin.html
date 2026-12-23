@@ -84,7 +84,7 @@ async function adminLogin(){
   let u=document.getElementById("adminUser").value.trim().toLowerCase();
   let p=document.getElementById("adminPass").value.trim();
   try{
-    let r=await fetch('/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:u,pass:p})});
+    let r=await fetch('/api/admin-login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({user:u,pass:p})});
     let d=await r.json();
     if(!d.ok){document.getElementById("loginError").innerText="Incorrect username or password";return;}
     localStorage.setItem("sobality_admin_v6","yes");
